@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id                   String   @id @default(uuid())
+  name                 String
+  householdSize        Int      @default(1)
+  dietaryRestrictions  String   @default("[]")
+  allergies            String   @default("[]")
+  cuisinePreferences   String   @default("[]")
+  dislikedIngredients  String   @default("[]")
+  breakfastTimeBudget  Int      @default(15)
+  lunchTimeBudget      Int      @default(30)
+  dinnerTimeBudget     Int      @default(45)
+  onboardingComplete   Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  preferences  UserRecipePreference[]
+  mealPlans    MealPlan[]
+  deckSessions DeckSession[]
+}
+
+model Recipe {
+  id               String   @id @default(uuid())
+  name             String
+  description      String?
+  sourceUrl        String?
+  sourceType       String   @default("MANUAL")
+  isEatingOut      Boolean  @default(false)
+  cuisineType      String?
+  mealTypes        String   @default("[]")
+  prepTimeMinutes  Int?
+  cookTimeMinutes  Int?
+  totalTimeMinutes Int?
+  servings         Int      @default(2)
+  difficulty       String?
+  instructions     String?
+  tags             String   @default("[]")
+  caloriesPerServing Float?
+  proteinG         Float?
+  carbsG           Float?
+  fatG             Float?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  ingredients  RecipeIngredient[]
+  preferences  UserRecipePreference[]
+  mealPlans    MealPlan[]
+  deckActions  DeckAction[]
+}
+
+model RecipeIngredient {
+  id         String  @id @default(uuid())
+  recipeId   String
+  recipe     Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  name       String
+  quantity   Float?
+  unit       String?
+  notes      String?
+  isOptional Boolean @default(false)
+}
+
+model UserRecipePreference {
+  id            String    @id @default(uuid())
+  userId        String
+  user          UserProfile @relation(fields: [userId], references: [id])
+  recipeId      String
+  recipe        Recipe      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  rating        Int?
+  cookedCount   Int       @default(0)
+  lastCookedAt  DateTime?
+  isFavorited   Boolean   @default(false)
+  feedbackNotes String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, recipeId])
+}
+
+model DeckSession {
+  id        String   @id @default(uuid())
+  userId    String
+  user      UserProfile @relation(fields: [userId], references: [id])
+  planDate  String
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+
+  actions   DeckAction[]
+  mealPlans MealPlan[]
+}
+
+model DeckAction {
+  id         String      @id @default(uuid())
+  sessionId  String
+  session    DeckSession @relation(fields: [sessionId], references: [id])
+  recipeId   String
+  recipe     Recipe      @relation(fields: [recipeId], references: [id])
+  mealSlot   String
+  action     String
+  createdAt  DateTime    @default(now())
+}
+
+model MealPlan {
+  id          String      @id @default(uuid())
+  userId      String
+  user        UserProfile @relation(fields: [userId], references: [id])
+  sessionId   String?
+  session     DeckSession? @relation(fields: [sessionId], references: [id])
+  date        String
+  mealSlot    String
+  recipeId    String?
+  recipe      Recipe?     @relation(fields: [recipeId], references: [id])
+  assignedTo  String?
+  status      String      @default("PLANNED")
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([userId, date, mealSlot])
+}
